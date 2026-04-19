@@ -1,3 +1,5 @@
+from db.index.hnsw.hnsw_index import HNSWIndex
+from db.index.vector_index import VectorIndex
 from db.metadata.index_def import IndexDef
 from db.metadata.stat_manager import StatManager
 from db.metadata.table_manager import TableManager
@@ -22,6 +24,7 @@ class IndexManager:
         self.table_manager = table_manager
         self.stat_manager = stat_manager
         self.layout = table_manager.get_layout("index_catalog", transaction)
+        self._vector_indexes: dict[str, VectorIndex] = {}
 
     def create_index(
         self,
@@ -72,3 +75,9 @@ class IndexManager:
 
         table_scan.close()
         return result
+
+    def open_vector_index(self, index_name: str) -> VectorIndex:
+        if index_name not in self._vector_indexes:
+            self._vector_indexes[index_name] = HNSWIndex()
+
+        return self._vector_indexes[index_name]

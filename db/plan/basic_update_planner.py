@@ -110,14 +110,15 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         )
         return 0
 
-    @staticmethod
     def _update_vector_index(
-        field_name: str, vector: Vector, record_id: RecordID, indexes: dict[str, IndexDef]
+        self, field_name: str, vector: Vector, record_id: RecordID, indexes: dict[str, IndexDef]
     ) -> None:
         if field_name not in indexes:
             return
         index_def = indexes[field_name]
         if index_def.index_type != "hnsw":
             return
-        vector_index = index_def.open_vector()
+
+        print("Updating vector index for field:", field_name)
+        vector_index = self.metadata_manager.index_manager.open_vector_index(index_def.index_name)
         vector_index.insert(vector, record_id)

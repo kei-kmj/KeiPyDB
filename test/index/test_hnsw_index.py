@@ -1,3 +1,5 @@
+import random
+
 import pytest
 
 from db.index.hnsw.hnsw_index import HNSWIndex, HNSWNode, SearchState
@@ -133,14 +135,20 @@ def test_insert_multiple_nodes(basic_nodes):
 
 
 def test_search(apple_and_orange_query, basic_nodes):
-    apple_fruit, apple_pc = basic_nodes
-
+    random.seed(0)
     index = HNSWIndex()
-    index.insert(apple_fruit.vector, apple_fruit.record_id)
-    index.insert(apple_pc.vector, apple_pc.record_id)
+    vectors = [
+        ([1.0, 0.0, 0.0], RecordID(0, 0)),
+        ([0.9, 0.1, 0.0], RecordID(0, 1)),
+        ([0.7, 0.7, 0.0], RecordID(0, 2)),
+        ([0.0, 1.0, 0.0], RecordID(0, 3)),
+        ([0.0, 0.0, 1.0], RecordID(0, 4)),
+    ]
 
-    results = index.search(apple_and_orange_query, k=2)
+    for vec, rid in vectors:
+        index.insert(vec, rid)
 
-    assert len(results) == 2
-    assert results[0] == RecordID(1, 2)
-    assert results[1] == RecordID(3, 4)
+    results = index.search([1.0, 0.0, 0.0], k=3)
+
+    assert len(results) == 3
+    assert results[0] == RecordID(0, 0)

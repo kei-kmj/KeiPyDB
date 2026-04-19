@@ -189,3 +189,31 @@ def test_sort_scan_save_and_restore_position(test_db):
     assert scan.get_int("price") == 80
 
     scan.close()
+
+
+def test_vector_sort_scan_with_hnsw_index(test_db):
+    db, tx = test_db
+    planner = db.get_planner()
+
+    planner.execute_update("CREATE TABLE items (name varchar(20), embedding vector(3))", tx)
+    planner.execute_update("CREATE INDEX idx_embedding ON items (embedding) USING hnsw", tx)
+
+    indexes = db.metadata_manager.get_index_info("items", tx)
+    print(f"DEBUG indexes: {indexes}")
+    print(f"DEBUG indexes keys: {list(indexes.keys())}")
+    for k, v in indexes.items():
+        print(f"DEBUG index: {k} -> type={v.index_type}, name={v.index_name}")
+
+    planner.execute_update("INSERT INTO items (name, embedding) VALUES ('far', '[0.0, 0.0, 1.0]')", tx)
+    planner.execute_update("INSERT INTO items (name, embedding) VALUES ('close', '[1.0, 0.0, 0.0]')", tx)
+    planner.execute_update("INSERT INTO items (name, embedding) VALUES ('middle', '[0.7, 0.7, 0.0]')", tx)
+
+    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <-> '[1.0, 0.0, 0.0]' LIMIT 3", tx)
+    scan = plan.open()
+
+    results = []
+    while scan.next():
+        results.append(scan.get_string("name"))
+    scan.close()
+
+    assert results == ["close", "middle", "far"]

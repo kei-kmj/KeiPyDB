@@ -51,7 +51,7 @@ class BasicQueryPlanner(QueryPlanner, ABC):
             if vector_order.field_name in index_info_map:
                 index_def = index_info_map[vector_order.field_name]
                 if index_def.index_type == "hnsw":
-                    vector_index = index_def.open_vector()
+                    vector_index = self.metadata_manager.index_manager.open_vector_index(index_def.index_name)
 
             plan = VectorSortPlan(transaction, plan, vector_order, vector_index)
 
