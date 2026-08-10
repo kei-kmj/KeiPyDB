@@ -4,6 +4,7 @@ from db.query.constant import Constant
 from db.query.predicate import Predicate
 from db.query.scan import Scan
 from db.query.update_scan import UpdateScan
+from db.query.vector import Vector
 from db.record.record_id import RecordID
 
 
@@ -31,7 +32,7 @@ class SelectScan(UpdateScan, ABC):
     def get_value(self, field_name: str) -> Constant:
         return self.scan.get_value(field_name)
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         return self.scan.get_vector(field_name)
 
     def has_field(self, field_name: str) -> bool:
@@ -50,7 +51,7 @@ class SelectScan(UpdateScan, ABC):
         if isinstance(self.scan, UpdateScan):
             self.scan.set_string(field_name, value)
 
-    def set_vector(self, field_name: str, value: list[float]) -> None:
+    def set_vector(self, field_name: str, value: Vector) -> None:
 
         if isinstance(self.scan, UpdateScan):
             self.scan.set_vector(field_name, value)

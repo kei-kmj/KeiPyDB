@@ -6,6 +6,7 @@ from db.materialize.temp_table import TempTable
 from db.query.constant import Constant
 from db.query.scan import Scan
 from db.query.update_scan import UpdateScan
+from db.query.vector import Vector
 from db.record.record_id import RecordID
 
 
@@ -86,7 +87,7 @@ class SortScan(Scan, ABC):
 
         raise RuntimeError("No current scan is selected")
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
 
         if self.current_scan:
             return self.current_scan.get_vector(field_name)

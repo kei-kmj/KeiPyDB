@@ -1,6 +1,6 @@
 from abc import ABC
 
-from db.constants import FieldType
+from db.constants import ByteSize, FieldType
 from db.metadata.index_def import IndexDef
 from db.metadata.metadata_manager import MetadataManager
 from db.parse.create_index import CreateIndex
@@ -78,12 +78,21 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         fields = data.get_fields()
         values = iter(data.get_values())
         schema = plan.schema()
+
         indexes = self.metadata_manager.get_index_info(data.table_name, transaction)
 
         for field_name in fields:
             value = next(values)
             if schema.get_type(field_name) == FieldType.Vector:
                 vector = parse_vector_literal(str(value))
+
+                expected_dimensions = schema.get_length(field_name) // ByteSize.Float
+                if len(vector) != expected_dimensions:
+                    raise ValueError(
+                        f"Vector dimension mismatch for '{field_name}': "
+                        f"expected {expected_dimensions}, got {len(vector)}"
+                    )
+
                 scan.set_vector(field_name, vector)
                 self._update_vector_index(field_name, vector, scan.get_rid(), indexes)
 

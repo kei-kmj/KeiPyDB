@@ -10,6 +10,7 @@ from db.plan.plan import Plan
 from db.query.constant import Constant
 from db.query.scan import Scan
 from db.query.update_scan import UpdateScan
+from db.query.vector import Vector
 from db.record.schema import Schema
 from db.transaction.transaction import Transaction
 
@@ -42,7 +43,7 @@ class SortPlan(Plan, ABC):
         records = []
 
         while source_scan.next():
-            row: dict[str, Constant | list[float]] = {}
+            row: dict[str, Constant | Vector] = {}
             for field in schema.get_fields():
                 if schema.get_type(field) == FieldType.Vector:
                     row[field] = source_scan.get_vector(field)

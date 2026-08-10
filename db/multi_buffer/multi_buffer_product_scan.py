@@ -6,6 +6,7 @@ from db.multi_buffer.chunk_scan import ChunkScan
 from db.query.constant import Constant
 from db.query.product_scan import ProductScan
 from db.query.scan import Scan
+from db.query.vector import Vector
 from db.record.layout import Layout
 from db.transaction.transaction import Transaction
 
@@ -60,7 +61,7 @@ class MultiBufferProductScan(Scan, ABC):
 
         raise RuntimeError("No scan open")
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         if self.product_scan:
             return self.product_scan.get_vector(field_name)
 

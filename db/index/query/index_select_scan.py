@@ -3,6 +3,7 @@ from abc import ABC
 from db.index.index import Index
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 from db.record.table_scan import TableScan
 
 
@@ -30,7 +31,7 @@ class IndexSelectScan(Scan, ABC):
     def get_string(self, field_name: str) -> str:
         return self.table_scan.get_string(field_name)
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         return self.table_scan.get_vector(field_name)
 
     def get_value(self, field_name: str) -> Constant:

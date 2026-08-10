@@ -85,13 +85,22 @@ class SearchState:
 
 class HNSWIndex(VectorIndex):
 
-    def __init__(self, max_node_conn: int = 16, ef_construction: int = 200) -> None:
+    def __init__(
+        self,
+        max_node_conn: int = 16,
+        ef_construction: int = 200,
+        ef_search: int | None = None,
+    ) -> None:
 
         self.nodes: Neighbors = []
         self.max_layer: int = BASE_LAYER
         self.max_node_conn = max_node_conn
         self.base_layer_max_conn = max_node_conn * 2
         self.ef_construction = ef_construction
+        # 論文(alg.5)では、検索時の ef は構築時の efConstruction とは別の入力パラメータ。
+        # 属性なのでインデックスを作り直さずに実行時に変えられる。
+        # 既定を ef_construction に合わせているのは、従来の挙動を変えないため
+        self.ef_search = ef_construction if ef_search is None else ef_search
         self.layer_decay = 1.0 / math.log(max_node_conn)
         self.entry_point: HNSWNode | None = None
 
@@ -138,6 +147,10 @@ class HNSWIndex(VectorIndex):
         self._update_entry_point(new_node, top_level)
 
     def _link_both_neighbors(self, new_node: HNSWNode, neighbors: Neighbors, layer: int, max_conn: int) -> None:
+        # 新ノード → 近傍 の向き。これが無いと新ノードのリンクが空のままになり、
+        # 探索がそのノードに着いた時点で行き止まりになる（グラフが一方通行になる）
+        new_node.set_neighbors(layer, list(neighbors))
+
         for neighbor in neighbors:
             neighbor_neighbors = neighbor.get_neighbors(layer)
             neighbor_neighbors.append(new_node)
@@ -167,7 +180,7 @@ class HNSWIndex(VectorIndex):
         """
         エントリポイントがなければ空リストを返す
         上位レイヤーをgreedy_descendで降下
-        レイヤー0でef=max(k, ef_construction)で探索
+        レイヤー0でef=max(k, ef_search)で探索
         RecordIDのリストを返す
         """
 
@@ -179,7 +192,7 @@ class HNSWIndex(VectorIndex):
 
         ep = SearchState.greedy_descend(query, entry_point, max_layer, BASE_LAYER)
 
-        ef = max(k, self.ef_construction)
+        ef = max(k, self.ef_search)
         state = SearchState(ep, query)
         nearest_set = state.search_layer(query, ef, layer=BASE_LAYER)
         nearest_set.sort(key=lambda x: x[0])

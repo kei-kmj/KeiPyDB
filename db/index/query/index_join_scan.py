@@ -3,6 +3,7 @@ from abc import ABC
 from db.index.index import Index
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class IndexJoinScan(Scan, ABC):
@@ -49,7 +50,7 @@ class IndexJoinScan(Scan, ABC):
         else:
             return self.left_scan.get_string(field_name)
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         if self.right_scan.has_field(field_name):
             return self.right_scan.get_vector(field_name)
         else:

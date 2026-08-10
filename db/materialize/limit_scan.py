@@ -1,5 +1,6 @@
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class LimitScan(Scan):
@@ -26,7 +27,7 @@ class LimitScan(Scan):
     def get_string(self, field_name: str) -> str:
         return self.scan.get_string(field_name)
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         return self.scan.get_vector(field_name)
 
     def get_value(self, field_name: str) -> Constant:

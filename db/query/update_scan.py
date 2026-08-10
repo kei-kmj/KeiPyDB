@@ -2,6 +2,7 @@ from abc import ABC, abstractmethod
 
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 from db.record.record_id import RecordID
 
 
@@ -20,7 +21,7 @@ class UpdateScan(Scan, ABC):
         pass
 
     @abstractmethod
-    def set_vector(self, field_name: str, val: list[float]) -> None:
+    def set_vector(self, field_name: str, val: Vector) -> None:
         pass
 
     @abstractmethod

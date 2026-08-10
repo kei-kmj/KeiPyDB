@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
 
 from db.query.constant import Constant
+from db.query.vector import Vector
 
 
 class Scan(ABC):
@@ -22,7 +23,7 @@ class Scan(ABC):
         pass
 
     @abstractmethod
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         pass
 
     @abstractmethod

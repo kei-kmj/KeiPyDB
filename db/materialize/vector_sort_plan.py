@@ -67,7 +67,7 @@ class VectorSortPlan(Plan, ABC):
     def blocks_accessed(self) -> int:
         return self.plan.blocks_accessed()
 
-    def _search_by_linear(self, schema: Schema, field_name: str, query_vector: list[float]) -> list[VectorSearchResult]:
+    def _search_by_linear(self, schema: Schema, field_name: str, query_vector: Vector) -> list[VectorSearchResult]:
 
         source_scan = self.plan.open()
         rows: list[VectorSearchResult] = []

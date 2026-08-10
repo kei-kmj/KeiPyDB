@@ -2,6 +2,7 @@ from abc import ABC
 
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class ProjectScan(Scan, ABC):
@@ -27,7 +28,7 @@ class ProjectScan(Scan, ABC):
         else:
             raise RuntimeError(f"field '{field_name}' not in field_list")
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         if self.has_field(field_name):
             return self.scan.get_vector(field_name)
         else:

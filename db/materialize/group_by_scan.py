@@ -5,6 +5,7 @@ from db.materialize.aggregation_function import AggregationFunction
 from db.materialize.group_value import GroupValue
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class GroupByScan(Scan, ABC):
@@ -65,7 +66,7 @@ class GroupByScan(Scan, ABC):
     def get_string(self, field_name: str) -> str:
         return self.get_value(field_name).as_string()
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         raise RuntimeError("Vectoor fields not supported in GroupByScan")
 
     def has_field(self, field_name: str) -> bool:

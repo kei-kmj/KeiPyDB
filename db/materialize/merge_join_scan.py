@@ -4,6 +4,7 @@ from typing import Optional
 from db.materialize.sort_scan import SortScan
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class MergeJoinScan(Scan, ABC):
@@ -63,7 +64,7 @@ class MergeJoinScan(Scan, ABC):
 
         return self.right_scan.get_string(field_name)
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
 
         if self.left_scan.has_field(field_name):
             return self.left_scan.get_vector(field_name)

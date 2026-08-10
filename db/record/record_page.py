@@ -2,6 +2,7 @@ from typing import Optional
 
 from db.constants import FieldType
 from db.file.block_id import BlockID
+from db.query.vector import Vector
 from db.record.layout import Layout
 from db.transaction.transaction import Transaction
 
@@ -37,12 +38,12 @@ class RecordPage:
         field_position = self._offset(slot) + self.layout.get_offset(field_name)
         self.transaction.set_string(self.block, field_position, value, ok_to_log=True)
 
-    def get_vector(self, slot: int, field_name: str, dimensions: int) -> list[float]:
+    def get_vector(self, slot: int, field_name: str, dimensions: int) -> Vector:
         """指定されたスロットの指定されたフィールドのベクトル値を返す"""
         field_position = self._offset(slot) + self.layout.get_offset(field_name)
         return self.transaction.get_vector(self.block, field_position, dimensions)
 
-    def set_vector(self, slot: int, field_name: str, value: list[float]) -> None:
+    def set_vector(self, slot: int, field_name: str, value: Vector) -> None:
         """指定されたスロットの指定されたフィールドにベクトル値を設定する"""
         field_position = self._offset(slot) + self.layout.get_offset(field_name)
         self.transaction.set_vector(self.block, field_position, value)

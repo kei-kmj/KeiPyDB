@@ -1,42 +1,108 @@
+import sys
+
 from db.server.keipy_db import KeiPyDB
 from embedding.embedder import SentenceTransformerEmbedder
 
+DEFAULT_TABLE = "items"
+DEFAULT_LIMIT = 3
+DEFAULT_DB_DIR = "vector"
+DEFAULT_MODEL = "all-MiniLM-L6-v2"
+
+
+class VectorSearchClient:
+    def __init__(
+            self,
+            db_dir: str = DEFAULT_DB_DIR,
+            model_name: str = DEFAULT_MODEL,
+    ) -> None:
+        self.db: KeiPyDB = KeiPyDB(db_dir)
+        self.embedder = SentenceTransformerEmbedder(model_name)
+        self.planner = self.db.get_planner()
+        self.tx = self.db.new_transaction()
+        self.table = DEFAULT_TABLE
+        self._ensure_table()
+
+    def _ensure_table(self) -> None:
+        try:
+            dim = self.embedder.dimension()
+            self.planner.execute_update(f"CREATE TABLE {self.table} (content varchar(255), embedding vector({dim}))", self.tx)
+
+        except Exception:  # テーブルがすでに存在する場合は無視
+            pass
+
+
+    def add(self, text: str) -> None:
+        vector = self.embedder.encode(text)
+        self.planner.execute_update(f"INSERT INTO {self.table} (content, embedding) VALUES ('{text}', '{vector}')", self.tx)
+
+        print("Inserted.")
+
+    def search(self, query: str, limit: int = DEFAULT_LIMIT) -> None:
+        query_vector = self.embedder.encode(query)
+        plan = self.planner.create_query_plan(f"SELECT content FROM {self.table} ORDER BY embedding <=> '{query_vector}' LIMIT {limit}", self.tx)
+        scan = plan.open()
+
+        print(f"Query: {query}")
+        rank = 1
+
+        while scan.next():
+            print(f"Rank {rank}: {scan.get_string('content')}")
+            rank += 1
+
+        scan.close()
+
+
+    def run(self):
+        dim = self.embedder.dimension()
+        print(f"\nVector Search Client (model: {DEFAULT_MODEL}, dim: {dim})")
+        print("Commands: add <text>, search <query>, search <query> limit <n>, exit\n")
+
+        while True:
+            try:
+                cmd = input("> ").strip()
+                if not cmd:
+                    continue
+                if cmd.lower() == "exit":
+                    self.tx.commit()
+                    print("Goodbye!")
+                    break
+                if cmd.lower().startswith("add "):
+                    self.add(cmd[4:])
+                elif cmd.lower().startswith("search "):
+                    self._parse_search(cmd[7:])
+
+                else:
+                    print("Unknown command. Use 'add <text>', 'search <query>', 'search <query> limit <n>', or 'exit'.")
+
+            except Exception as e:
+                self.tx.commit()
+                print(f"Error: {e}")
+                print("\nGoodbye!")
+                break
+
+            except KeyboardInterrupt:
+                self.tx.commit()
+                print("\nGoodbye!")
+                break
+
+
+    def _parse_search(self, text: str) -> None:
+        parts = text.rsplit(" limit ", 1)
+        if len(parts) == 2:
+            try:
+                limit = int(parts[1])
+                self.search(parts[0], limit)
+            except ValueError:
+                print("Invalid limit. Using default limit.")
+                self.search(parts[0])
+        else:
+            self.search(text)
+
 
 def main() -> None:
-    db = KeiPyDB("vector")
-    embedder = SentenceTransformerEmbedder()
-    planner = db.get_planner()
-    tx = db.new_transaction()
-
-    dim = embedder.dimension()
-
-    planner.execute_update(f"CREATE TABLE items (content varchar(255), embedding vector({dim}))", tx)
-
-    docs = [
-        "This apple is red and delicious.",
-        "The apple tastes sweet and juicy.",
-        "Apple reported strong quarterly earnings.",
-    ]
-
-    for doc in docs:
-        vector = embedder.encode(doc)
-        planner.execute_update(f"INSERT INTO items (content, embedding) VALUES ('{doc}', '{vector}')", tx)
-
-    query = "I want a tasty fruit"
-    query_vector = embedder.encode(query)
-
-    plan = planner.create_query_plan(f"SELECT content FROM items ORDER BY embedding <-> '{query_vector}' LIMIT 3", tx)
-    scan = plan.open()
-
-    print(f"Query: {query}")
-    rank = 1
-
-    while scan.next():
-        print(f"Rank {rank}: {scan.get_string('content')}")
-        rank += 1
-
-    scan.close()
-    tx.commit()
+    db_dir  = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_DB_DIR
+    client = VectorSearchClient(db_dir)
+    client.run()
 
 
 if __name__ == "__main__":

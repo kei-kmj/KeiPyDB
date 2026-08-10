@@ -4,6 +4,7 @@ from db.buffer.buffer_manager import BufferManager
 from db.file.block_id import BlockID
 from db.file.file_manager import FileManager
 from db.log.log_manager import LogManager
+from db.query.vector import Vector
 from db.transaction.buffer_list import BufferList
 from db.transaction.concurrency.concurrency_manager import ConcurrencyManager
 
@@ -84,14 +85,14 @@ class Transaction:
         buffer.get_contents().set_string(offset, value)
         buffer.set_modified(self.tx_number, lsn)
 
-    def get_vector(self, block: BlockID, offset: int, dimensions: int) -> list[float]:
+    def get_vector(self, block: BlockID, offset: int, dimensions: int) -> Vector:
         self.concurrency_manager.lock_shared(block)
         buffer = self.buffer_list.get_buffer(block)
         if not buffer:
             raise ValueError(f"Block {block} not pinned")
         return buffer.get_contents().get_vector(offset, dimensions)
 
-    def set_vector(self, block: BlockID, offset: int, vector: list[float], ok_to_log: bool = True) -> None:
+    def set_vector(self, block: BlockID, offset: int, vector: Vector, ok_to_log: bool = True) -> None:
         self.concurrency_manager.lock_exclusive(block)
         buffer = self.buffer_list.get_buffer(block)
         if not buffer:

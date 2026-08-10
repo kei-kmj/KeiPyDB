@@ -2,6 +2,7 @@ from abc import ABC
 
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class ProductScan(Scan, ABC):
@@ -51,7 +52,7 @@ class ProductScan(Scan, ABC):
                 available_fields.extend([f"right_{f}" for f in self.scan_right.get_fields()])
             raise ValueError(f"Field '{field_name}' not found. Available fields: {available_fields}")
 
-    def get_vector(self, field_name: str) -> list[float]:
+    def get_vector(self, field_name: str) -> Vector:
         """ベクトルを取得（左スキャン優先）"""
         if self.scan_left.has_field(field_name):
             return self.scan_left.get_vector(field_name)

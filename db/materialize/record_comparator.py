@@ -1,6 +1,7 @@
 from db.parse.query_data import OrderByField
 from db.query.constant import Constant
 from db.query.scan import Scan
+from db.query.vector import Vector
 
 
 class _Reverse:
@@ -36,7 +37,7 @@ class RecordComparator:
 
         return 0
 
-    def compare_row(self, row: dict[str, Constant | list[float]]) -> tuple[Constant | _Reverse, ...]:
+    def compare_row(self, row: dict[str, Constant | Vector]) -> tuple[Constant | _Reverse, ...]:
         result = []
         for f in self.sort_fields:
             val = row[f.field_name]

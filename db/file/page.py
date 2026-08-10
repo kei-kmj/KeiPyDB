@@ -3,6 +3,7 @@ import struct
 from typing import Optional
 
 from db.constants import ByteSize, Format
+from db.query.vector import Vector
 
 
 class Page:
@@ -56,14 +57,14 @@ class Page:
 
         self.set_bytes(offset, byte_string)
 
-    def get_vector(self, offset: int, dimensions: int) -> list[float]:
+    def get_vector(self, offset: int, dimensions: int) -> Vector:
         """指定されたオフセットからfloat配列を取得"""
         return [
             struct.unpack_from(Format.FloatLittleEndian, self.buffer, offset + i * ByteSize.Float)[0]
             for i in range(dimensions)
         ]
 
-    def set_vector(self, offset: int, vector: list[float]) -> None:
+    def set_vector(self, offset: int, vector: Vector) -> None:
         """指定されたオフセットにfloat配列を書き込む"""
         for i, value in enumerate(vector):
             struct.pack_into(Format.FloatLittleEndian, self.buffer, offset + i * ByteSize.Float, value)

@@ -1,6 +1,7 @@
 from typing import NamedTuple, Optional
 
 from db.query.predicate import Predicate
+from db.query.vector import Vector
 
 
 class OrderByField(NamedTuple):
@@ -13,11 +14,11 @@ class OrderByField(NamedTuple):
 
 class VectorOrderBy(NamedTuple):
     field_name: str
-    query_vector: list[float]
+    query_vector: Vector
 
     def __str__(self) -> str:
         vector_str = "[" + ", ".join(str(v) for v in self.query_vector) + "]"
-        return f"{self.field_name} <-> '{vector_str}'"
+        return f"{self.field_name} <=> '{vector_str}'"
 
 
 class QueryData:
