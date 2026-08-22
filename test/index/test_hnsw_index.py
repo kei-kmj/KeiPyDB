@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from db.index.hnsw.hnsw_index import HNSWIndex, HNSWNode, SearchState
+from db.index.hnsw.hnsw_index import BASE_LAYER, HNSWIndex, HNSWNode, SearchState
 from db.record.record_id import RecordID
 
 
@@ -152,3 +152,62 @@ def test_search(apple_and_orange_query, basic_nodes):
 
     assert len(results) == 3
     assert results[0] == RecordID(0, 0)
+
+
+def test_new_node_base_layer_connections_capped_at_m():
+    """
+    論文(alg.1): 新ノード自身がbase layerに張る接続数は M 以下。
+    挿入直後の新ノード(= nodes[-1])で検証する。
+    （後続の挿入で他ノードから逆リンクを受けると Mmax0=2M まで増えうるため、
+     「挿入直後」でなければこの不変条件は成立しない点に注意）
+
+    修正前は base_layer_max_conn(=2M) で選択していたため、この値が 2M まで
+    膨らんでいた。回帰ガードとして機能する。
+    """
+    random.seed(0)
+    m = 4
+    index = HNSWIndex(max_node_conn=m)
+
+    for i in range(40):
+        vec = [random.random(), random.random(), random.random()]
+        index.insert(vec, RecordID(0, i))
+        newest = index.nodes[-1]
+        assert len(newest.get_neighbors(BASE_LAYER)) <= m
+
+
+def test_existing_node_base_layer_pruned_at_mmax0():
+    """
+    既存ノードは逆リンクを受けて増えても base layer では Mmax0(=2M) を超えない。
+    かつ、密なグラフでは実際に M を超えるノードが現れる
+    （= 枝刈り閾値が M ではなく 2M で運用されている証拠）。
+    """
+    random.seed(0)
+    m = 4
+    index = HNSWIndex(max_node_conn=m)
+
+    for i in range(40):
+        vec = [random.random(), random.random(), random.random()]
+        index.insert(vec, RecordID(0, i))
+
+    degrees = [len(n.get_neighbors(BASE_LAYER)) for n in index.nodes]
+    assert max(degrees) <= 2 * m  # Mmax0 を超えない
+    assert max(degrees) > m  # M より多いノードが存在する（2M運用の証拠）
+
+
+def test_upper_layer_connections_capped_at_m():
+    """
+    base layer より上のレイヤーでは、接続数の上限は Mmax(=M)。
+    どのノードも上位レイヤーで M を超える接続を持たない。
+    """
+    random.seed(0)
+    m = 4
+    index = HNSWIndex(max_node_conn=m)
+
+    for i in range(60):
+        vec = [random.random(), random.random(), random.random()]
+        index.insert(vec, RecordID(0, i))
+
+    for node in index.nodes:
+        for layer, neighbors in node.neighbors.items():
+            if layer > BASE_LAYER:
+                assert len(neighbors) <= m

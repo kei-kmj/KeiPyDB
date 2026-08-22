@@ -1,3 +1,4 @@
+import heapq
 from abc import ABC
 from typing import Optional, cast
 
@@ -23,19 +24,23 @@ class VectorSortPlan(Plan, ABC):
         plan: Plan,
         vector_order_by: VectorOrderBy,
         vector_index: Optional[VectorIndex] = None,
+        limit: Optional[int] = None,
     ) -> None:
         super().__init__()
         self.transaction = transaction
         self.plan = plan
         self.vector_order_by = vector_order_by
         self.vector_index = vector_index
+        self.limit = limit
 
     def open(self) -> Scan:
         schema = self.plan.schema()
         field_name = self.vector_order_by.field_name
         query_vector = self.vector_order_by.query_vector
 
-        if self.vector_index is not None:
+        # インデックス(近似 top-k)は LIMIT があるときだけ使う。
+        # LIMIT なしの ORDER BY は全行の厳密なソートが必要なので線形にフォールバックする。
+        if self.vector_index is not None and self.limit is not None:
             rows = self._search_by_index(schema, field_name, query_vector)
         else:
             rows = self._search_by_linear(schema, field_name, query_vector)
@@ -85,15 +90,22 @@ class VectorSortPlan(Plan, ABC):
             rows.append((distance, row))
 
         source_scan.close()
+
+        # LIMIT があるなら上位k件しか要らないので、全件ソート(n log n)は無駄。
+        # LIMIT が無いときは全順序が必要なので、従来どおり全件ソートする。
+        if self.limit is not None:
+            return heapq.nsmallest(self.limit, rows, key=lambda x: x[0])
+
         rows.sort(key=lambda x: x[0])
         return rows
 
     def _search_by_index(self, schema: Schema, field_name: str, query_vector: Vector) -> list[VectorSearchResult]:
 
-        if self.vector_index is None:
-            raise RuntimeError("Vector index is not provided for index-based search")
+        if self.vector_index is None or self.limit is None:
+            raise RuntimeError("Vector index and LIMIT are required for index-based search")
 
-        k = self.vector_index.default_k
+        # 近似 top-k の k は SQL の LIMIT に合わせる（default_k で頭打ちにしない）
+        k = self.limit
         records_ids = self.vector_index.search(query_vector, k=k)
         source_scan = self.plan.open()
         table_scan = cast(TableScan, source_scan)
@@ -113,4 +125,5 @@ class VectorSortPlan(Plan, ABC):
             rows.append((distance, row))
 
         table_scan.close()
+        rows.sort(key=lambda x: x[0])
         return rows

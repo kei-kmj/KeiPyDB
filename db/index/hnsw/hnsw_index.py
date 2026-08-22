@@ -97,9 +97,6 @@ class HNSWIndex(VectorIndex):
         self.max_node_conn = max_node_conn
         self.base_layer_max_conn = max_node_conn * 2
         self.ef_construction = ef_construction
-        # 論文(alg.5)では、検索時の ef は構築時の efConstruction とは別の入力パラメータ。
-        # 属性なのでインデックスを作り直さずに実行時に変えられる。
-        # 既定を ef_construction に合わせているのは、従来の挙動を変えないため
         self.ef_search = ef_construction if ef_search is None else ef_search
         self.layer_decay = 1.0 / math.log(max_node_conn)
         self.entry_point: HNSWNode | None = None
@@ -110,7 +107,7 @@ class HNSWIndex(VectorIndex):
 
         layer_decay = 1 / ln(max_node_conn) を掛けることで、
         max_node_connの大きさに関わらずレイヤーが適切に分散する。
-        layer_decayがないとほぼ全ノードがレイヤー0にスポーンしてしまう。
+        layer_decayがあることで、ほぼ全ノードがレイヤー0にスポーンする。
 
         トップレイヤーが2になったノードは、レイヤー0から2まで全て存在する。
         挿入順序ではなく確率で決まるため、グラフ全体が均一に分散する。
@@ -118,7 +115,6 @@ class HNSWIndex(VectorIndex):
         return int(-1 * math.log(random.random()) * self.layer_decay)
 
     def insert(self, vector: Vector, record_id: RecordID) -> None:
-        # ベクトルをHNSWインデックスに挿入するロジックをここに追加します
         new_node = HNSWNode(vector, record_id)
         top_level = self._random_level()
 
@@ -136,10 +132,13 @@ class HNSWIndex(VectorIndex):
         for layer in range(min(max_layer, top_level), -1, -1):
             state = SearchState(ep, vector)
             nearest_set = state.search_layer(vector, ef=self.ef_construction, layer=layer)
-            current_layer_max_conn = self.base_layer_max_conn if layer == BASE_LAYER else self.max_node_conn
-            neighbors = self._select_neighbors(nearest_set, current_layer_max_conn)
+            # 論文(alg.1)では、新ノード自身が張る接続数は常に M。
+            # 一方、双方向リンクによって既存ノードの接続が増えすぎた場合の間引き上限は
+            # base layer で Mmax0(=2M)、それ以外で Mmax(=M) と別物。両者を混同しない。
+            neighbors = self._select_neighbors(nearest_set, self.max_node_conn)
+            max_conn = self.base_layer_max_conn if layer == BASE_LAYER else self.max_node_conn
 
-            self._link_both_neighbors(new_node, neighbors, layer, current_layer_max_conn)
+            self._link_both_neighbors(new_node, neighbors, layer, max_conn)
 
             ep = [w[1] for w in nearest_set]
 
@@ -204,5 +203,38 @@ class HNSWIndex(VectorIndex):
 
     @staticmethod
     def _select_neighbors(candidates: list[NodeWithDistance], connections_count: int) -> Neighbors:
+        """
+        論文 Alg.4 (SELECT-NEIGHBORS-HEURISTIC)。
+        基準点からの距離だけでなく方向の多様性を考慮して近傍を選ぶ。
+        候補 e は「既に選んだどの近傍(r)よりも基準点に近い」ときのみ採用する
+        (dist(e, 基準点) < min_r dist(e, r))。同一方向への偏りを避け、
+        グラフの連結性と recall を高める。
+
+        candidates の各要素 (dist, node) の dist は基準点からの距離
+        (新ノード挿入時はクエリ、既存ノードの枝刈り時は当該ノード)。
+
+        keepPrunedConnections=True 相当: 枠が余ったら弾いた候補を距離順で補充し、
+        できる限り connections_count 本を確保する。extendCandidates は未実装。
+        """
+        # 基準点に近い順に処理する
         sorted_candidates = sorted(candidates, key=lambda x: x[0])
-        return [node for _, node in sorted_candidates[:connections_count]]
+
+        selected: Neighbors = []
+        discarded: Neighbors = []
+
+        for dist_to_base, candidate in sorted_candidates:
+            if len(selected) >= connections_count:
+                break
+            # 既に選んだどの近傍よりも基準点に近ければ採用（方向の多様性）
+            if all(dist_to_base < cosine_distance(candidate.vector, r.vector) for r in selected):
+                selected.append(candidate)
+            else:
+                discarded.append(candidate)
+
+        # keepPrunedConnections: 枠が余っていれば弾いた候補（既に距離順）で補充
+        for candidate in discarded:
+            if len(selected) >= connections_count:
+                break
+            selected.append(candidate)
+
+        return selected

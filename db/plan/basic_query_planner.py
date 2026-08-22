@@ -46,14 +46,19 @@ class BasicQueryPlanner(QueryPlanner, ABC):
         if vector_sort_fields:
             vector_order = vector_sort_fields[0]
             vector_index = None
-            table_name = query_data.tables[0]
-            index_info_map = self.metadata_manager.get_index_info(table_name, transaction)
-            if vector_order.field_name in index_info_map:
-                index_def = index_info_map[vector_order.field_name]
-                if index_def.index_type == "hnsw":
-                    vector_index = self.metadata_manager.index_manager.open_vector_index(index_def.index_name)
+            # HNSW は近似 top-k インデックスなので、WHERE 述語があると正しく絞り込めない
+            # (インデックスは述語を知らず、近似結果を後段で弾くと取りこぼす)。
+            # 述語なしのときだけインデックスを使い、述語ありは線形の厳密ソートに任せる。
+            has_predicate = bool(query_data.get_predicate().terms)
+            if not has_predicate:
+                table_name = query_data.tables[0]
+                index_info_map = self.metadata_manager.get_index_info(table_name, transaction)
+                if vector_order.field_name in index_info_map:
+                    index_def = index_info_map[vector_order.field_name]
+                    if index_def.index_type == "hnsw":
+                        vector_index = self.metadata_manager.index_manager.open_vector_index(index_def.index_name)
 
-            plan = VectorSortPlan(transaction, plan, vector_order, vector_index)
+            plan = VectorSortPlan(transaction, plan, vector_order, vector_index, query_data.get_limit())
 
         fields = query_data.get_fields()
 

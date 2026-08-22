@@ -89,7 +89,7 @@ def test_vector_sort_scan(test_db):
     planner.execute_update("INSERT INTO items (name, embedding) VALUES ('close', '[1.0, 0.0, 0.0]')", tx)
     planner.execute_update("INSERT INTO items (name, embedding) VALUES ('middle', '[0.7, 0.7, 0.0]')", tx)
 
-    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <-> '[1.0, 0.0, 0.0]' LIMIT 3", tx)
+    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <=> '[1.0, 0.0, 0.0]' LIMIT 3", tx)
     scan = plan.open()
 
     results = []
@@ -208,7 +208,7 @@ def test_vector_sort_scan_with_hnsw_index(test_db):
     planner.execute_update("INSERT INTO items (name, embedding) VALUES ('close', '[1.0, 0.0, 0.0]')", tx)
     planner.execute_update("INSERT INTO items (name, embedding) VALUES ('middle', '[0.7, 0.7, 0.0]')", tx)
 
-    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <-> '[1.0, 0.0, 0.0]' LIMIT 3", tx)
+    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <=> '[1.0, 0.0, 0.0]' LIMIT 3", tx)
     scan = plan.open()
 
     results = []
@@ -217,3 +217,87 @@ def test_vector_sort_scan_with_hnsw_index(test_db):
     scan.close()
 
     assert results == ["close", "middle", "far"]
+
+
+def _insert_line_vectors(planner, tx, count):
+    """[x, 1-x, 0] を count 件挿入する。x が最大(=末尾 n{count-1})のものが '[1,0,0]' に最も近い。"""
+    for i in range(count):
+        x = i / count
+        planner.execute_update(
+            f"INSERT INTO items (name, embedding) VALUES ('n{i:02d}', '[{x}, {1 - x}, 0.0]')", tx
+        )
+
+
+def test_vector_sort_index_no_limit_returns_all_rows(test_db):
+    """
+    インデックスありでも LIMIT なしの ORDER BY は全行を返す。
+    修正前は default_k(=10) で頭打ちになり、行数 > 10 で取りこぼしていた回帰ガード。
+    """
+    db, tx = test_db
+    planner = db.get_planner()
+
+    planner.execute_update("CREATE TABLE items (name varchar(20), embedding vector(3))", tx)
+    planner.execute_update("CREATE INDEX idx_embedding ON items (embedding) USING hnsw", tx)
+    _insert_line_vectors(planner, tx, 15)
+
+    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <=> '[1.0, 0.0, 0.0]'", tx)
+    scan = plan.open()
+    results = []
+    while scan.next():
+        results.append(scan.get_string("name"))
+    scan.close()
+
+    assert len(results) == 15
+
+
+def test_vector_sort_index_limit_over_default_k(test_db):
+    """
+    LIMIT が default_k(=10) より大きくても、その件数だけ返る。
+    修正前は 10 件で頭打ちになっていた。
+    """
+    db, tx = test_db
+    planner = db.get_planner()
+
+    planner.execute_update("CREATE TABLE items (name varchar(20), embedding vector(3))", tx)
+    planner.execute_update("CREATE INDEX idx_embedding ON items (embedding) USING hnsw", tx)
+    _insert_line_vectors(planner, tx, 15)
+
+    plan = planner.create_query_plan(
+        "SELECT name FROM items ORDER BY embedding <=> '[1.0, 0.0, 0.0]' LIMIT 13", tx
+    )
+    scan = plan.open()
+    results = []
+    while scan.next():
+        results.append(scan.get_string("name"))
+    scan.close()
+
+    assert len(results) == 13
+    assert results[0] == "n14"  # x が最大のものが '[1,0,0]' に最も近い
+
+
+def test_vector_sort_with_predicate_applies_filter(test_db):
+    """
+    インデックスがあっても WHERE 述語は必ず適用される。
+    修正前はインデックス経路が move_to_rid で述語を素通りし、全行返していた回帰ガード。
+    """
+    db, tx = test_db
+    planner = db.get_planner()
+
+    planner.execute_update("CREATE TABLE items (name varchar(20), price int, embedding vector(3))", tx)
+    planner.execute_update("CREATE INDEX idx_embedding ON items (embedding) USING hnsw", tx)
+    for i in range(5):
+        x = i / 5
+        planner.execute_update(
+            f"INSERT INTO items (name, price, embedding) VALUES ('n{i}', {i * 10}, '[{x}, {1 - x}, 0.0]')", tx
+        )
+
+    plan = planner.create_query_plan(
+        "SELECT name, price FROM items WHERE price = 30 ORDER BY embedding <=> '[1.0, 0.0, 0.0]'", tx
+    )
+    scan = plan.open()
+    results = []
+    while scan.next():
+        results.append((scan.get_string("name"), scan.get_int("price")))
+    scan.close()
+
+    assert results == [("n3", 30)]

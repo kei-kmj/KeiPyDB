@@ -59,15 +59,11 @@ class Page:
 
     def get_vector(self, offset: int, dimensions: int) -> Vector:
         """指定されたオフセットからfloat配列を取得"""
-        return [
-            struct.unpack_from(Format.FloatLittleEndian, self.buffer, offset + i * ByteSize.Float)[0]
-            for i in range(dimensions)
-        ]
+        return list(struct.unpack_from(f"<{dimensions}f", self.buffer, offset))
 
     def set_vector(self, offset: int, vector: Vector) -> None:
         """指定されたオフセットにfloat配列を書き込む"""
-        for i, value in enumerate(vector):
-            struct.pack_into(Format.FloatLittleEndian, self.buffer, offset + i * ByteSize.Float, value)
+        struct.pack_into(f"<{len(vector)}f", self.buffer, offset, *vector)
 
     def get_contents(self) -> bytes:
         """バッファ全体を含むバイト列を取得"""

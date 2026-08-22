@@ -368,7 +368,7 @@ def test_parser_edge_case_only_whitespace():
 
 def test_query_with_vector_order_by():
     """ベクトルソートのクエリのパーステスト"""
-    sql = "SELECT id FROM items ORDER BY embedding <-> '[1.0, 2.0, 3.0]'"
+    sql = "SELECT id FROM items ORDER BY embedding <=> '[1.0, 2.0, 3.0]'"
     parser = Parser(sql)
 
     query_data = parser.query()
