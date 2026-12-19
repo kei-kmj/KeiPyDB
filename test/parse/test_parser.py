@@ -1,5 +1,6 @@
 import pytest
 
+from db.exception import BadSyntaxException
 from db.parse.create_index import CreateIndex
 from db.parse.create_view import CreateView
 from db.parse.delete_data import DeleteData
@@ -18,12 +19,12 @@ def test_parser_select_fields_and_table():
     sql = "SELECT id, name FROM users"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert isinstance(query_data, ParsedQuery)
-    assert query_data.get_fields() == ["id", "name"]
-    assert "users" in query_data.get_tables()
-    assert query_data.get_predicate() is not None
+    assert isinstance(query, ParsedQuery)
+    assert query.fields == ["id", "name"]
+    assert query.tables == ["users"]
+    assert query.predicate.terms == []
 
 
 def test_parser_select_with_where():
@@ -31,14 +32,15 @@ def test_parser_select_with_where():
     sql = "SELECT id, name FROM users WHERE age = 25"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert isinstance(query_data, ParsedQuery)
-    assert query_data.get_fields() == ["id", "name"]
-    assert "users" in query_data.get_tables()
+    assert isinstance(query, ParsedQuery)
+    assert query.fields == ["id", "name"]
+    assert query.tables == ["users"]
 
-    predicate = query_data.get_predicate()
-    assert predicate is not None
+    [term] = query.predicate.terms
+    assert term.left.as_field_name() == "age"
+    assert term.right.as_constant() == Constant(25)
 
 
 def test_parser_select_with_order_by():
@@ -46,10 +48,10 @@ def test_parser_select_with_order_by():
     sql = "SELECT id, name FROM users ORDER BY name"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert isinstance(query_data, ParsedQuery)
-    assert query_data.get_order_by() == [OrderByField(field_name="name", ascending=True)]
+    assert isinstance(query, ParsedQuery)
+    assert query.order_by == [OrderByField(field_name="name", ascending=True)]
 
 
 def test_parser_select_with_order_by_desc():
@@ -57,10 +59,10 @@ def test_parser_select_with_order_by_desc():
     sql = "SELECT id, name FROM users ORDER BY name DESC"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert isinstance(query_data, ParsedQuery)
-    assert query_data.get_order_by() == [OrderByField(field_name="name", ascending=False)]
+    assert isinstance(query, ParsedQuery)
+    assert query.order_by == [OrderByField(field_name="name", ascending=False)]
 
 
 def test_parser_select_with_multiple_where_conditions():
@@ -68,14 +70,17 @@ def test_parser_select_with_multiple_where_conditions():
     sql = "SELECT name FROM users WHERE age = 25 AND status = 'active'"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert isinstance(query_data, ParsedQuery)
-    assert query_data.get_fields() == ["name"]
-    assert "users" in query_data.get_tables()
+    assert isinstance(query, ParsedQuery)
+    assert query.fields == ["name"]
+    assert query.tables == ["users"]
 
-    predicate = query_data.get_predicate()
-    assert predicate is not None
+    [age_term, status_term] = query.predicate.terms
+    assert age_term.left.as_field_name() == "age"
+    assert age_term.right.as_constant() == Constant(25)
+    assert status_term.left.as_field_name() == "status"
+    assert status_term.right.as_constant() == Constant("active")
 
 
 def test_parser_select_with_limit():
@@ -83,9 +88,9 @@ def test_parser_select_with_limit():
     sql = "SELECT id FROM users LIMIT 10"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert query_data.get_limit() == 10
+    assert query.limit == 10
 
 
 def test_parser_select_without_limit():
@@ -93,9 +98,9 @@ def test_parser_select_without_limit():
     sql = "SELECT id FROM users"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert query_data.get_limit() is None
+    assert query.limit is None
 
 
 def test_parser_insert_fields_and_values():
@@ -106,14 +111,9 @@ def test_parser_insert_fields_and_values():
     insert_data = parser.update_command()
 
     assert isinstance(insert_data, InsertData)
-    assert insert_data.get_table_name() == "users"
-    assert insert_data.get_fields() == ["id", "name", "age"]
-
-    values = insert_data.get_values()
-    assert len(values) == 3
-    assert isinstance(values[0], Constant)
-    assert isinstance(values[1], Constant)
-    assert isinstance(values[2], Constant)
+    assert insert_data.table_name == "users"
+    assert insert_data.fields == ["id", "name", "age"]
+    assert insert_data.values == [Constant(1), Constant("John"), Constant(25)]
 
 
 def test_parser_insert_with_different_types():
@@ -124,9 +124,9 @@ def test_parser_insert_with_different_types():
     insert_data = parser.update_command()
 
     assert isinstance(insert_data, InsertData)
-    assert insert_data.get_table_name() == "products"
-    assert len(insert_data.get_fields()) == 4
-    assert len(insert_data.get_values()) == 4
+    assert insert_data.table_name == "products"
+    assert insert_data.fields == ["id", "name", "price", "description"]
+    assert insert_data.values == [Constant(100), Constant("Widget"), Constant(1500), Constant("A useful widget")]
 
 
 def test_parser_delete_without_where():
@@ -317,7 +317,7 @@ def test_parser_syntax_error_invalid_keyword():
     sql = "INVALID COMMAND"
     parser = Parser(sql)
 
-    with pytest.raises(SyntaxError):
+    with pytest.raises(BadSyntaxException, match="Expected select"):
         parser.query()
 
 
@@ -326,7 +326,7 @@ def test_parser_syntax_error_incomplete_select():
     sql = "SELECT id FROM"  # テーブル名がない
     parser = Parser(sql)
 
-    with pytest.raises(SyntaxError):
+    with pytest.raises(BadSyntaxException, match="Expected identifier"):
         parser.query()
 
 
@@ -335,7 +335,7 @@ def test_parser_syntax_error_incomplete_insert():
     sql = "INSERT INTO users (id) VALUES"  # 値がない
     parser = Parser(sql)
 
-    with pytest.raises(SyntaxError):
+    with pytest.raises(BadSyntaxException, match=r"Expected \("):
         parser.update_command()
 
 
@@ -344,7 +344,7 @@ def test_parser_syntax_error_invalid_create():
     sql = "CREATE INVALID STATEMENT"
     parser = Parser(sql)
 
-    with pytest.raises(SyntaxError):
+    with pytest.raises(BadSyntaxException, match="Expected index"):
         parser.update_command()
 
 
@@ -353,7 +353,7 @@ def test_parser_edge_case_empty_string():
     sql = ""
     parser = Parser(sql)
 
-    with pytest.raises(SyntaxError):
+    with pytest.raises(BadSyntaxException, match="end of input"):
         parser.query()
 
 
@@ -362,7 +362,7 @@ def test_parser_edge_case_only_whitespace():
     sql = "   \t\n   "
     parser = Parser(sql)
 
-    with pytest.raises(SyntaxError):
+    with pytest.raises(BadSyntaxException, match="end of input"):
         parser.query()
 
 
@@ -371,10 +371,10 @@ def test_query_with_vector_order_by():
     sql = "SELECT id FROM items ORDER BY embedding <=> '[1.0, 2.0, 3.0]'"
     parser = Parser(sql)
 
-    query_data = parser.query()
+    query = parser.query()
 
-    assert isinstance(query_data, ParsedQuery)
-    order_by = query_data.get_order_by()
+    assert isinstance(query, ParsedQuery)
+    order_by = query.order_by
     assert len(order_by) == 1
     assert isinstance(order_by[0], VectorOrderBy)
     assert order_by[0].field_name == "embedding"
