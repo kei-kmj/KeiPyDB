@@ -5,7 +5,7 @@ from db.materialize.materialize_plan import MaterializePlan
 from db.materialize.record_comparator import RecordComparator
 from db.materialize.sort_scan import SortScan
 from db.materialize.temp_table import TempTable
-from db.parse.query_data import OrderByField
+from db.parse.parsed_query import OrderByField
 from db.plan.plan import Plan
 from db.query.constant import Constant
 from db.query.scan import Scan

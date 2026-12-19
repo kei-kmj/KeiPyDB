@@ -1,4 +1,4 @@
-from db.parse.query_data import OrderByField
+from db.parse.parsed_query import OrderByField
 from db.query.constant import Constant
 from db.query.scan import Scan
 from db.query.vector import Vector

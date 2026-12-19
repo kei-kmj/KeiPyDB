@@ -1,8 +1,8 @@
 from abc import ABC
 
 from db.metadata.metadata_manager import MetadataManager
+from db.parse.parsed_query import ParsedQuery
 from db.parse.parser import Parser
-from db.parse.query_data import QueryData
 from db.plan.plan import Plan
 from db.plan.product_plan import ProductPlan
 from db.plan.project_plan import ProjectPlan
@@ -17,11 +17,11 @@ class BetterQueryPlanner(QueryPlanner, ABC):
     def __init__(self, metadata_manager: MetadataManager):
         self.metadata_manager = metadata_manager
 
-    def create_plan(self, query_data: QueryData, transaction: Transaction) -> Plan:
+    def create_plan(self, query: ParsedQuery, transaction: Transaction) -> Plan:
 
         # Step 1: Create a plan for each mentioned table or view.
         plan_list: list[Plan] = []
-        for table_name in query_data.tables:
+        for table_name in query.tables:
             view_def = self.metadata_manager.get_view_definition(table_name, transaction)
             if view_def:
                 parser = Parser(view_def)
@@ -29,7 +29,8 @@ class BetterQueryPlanner(QueryPlanner, ABC):
                 view_query = parser.query()
                 plan_list.append(self.create_plan(view_query, transaction))
             else:
-                plan_list.append(TablePlan(transaction, table_name, self.metadata_manager))
+                table_plan = TablePlan(transaction, table_name, self.metadata_manager)
+                plan_list.append(table_plan)
 
         # Step 2: Create the product of all table plans.
         plan = plan_list.pop(0)
@@ -44,10 +45,10 @@ class BetterQueryPlanner(QueryPlanner, ABC):
                 plan = choice_second
 
         # Step 3: Add a selection plan for the predicate.
-        plan = SelectPlan(plan, query_data.get_predicate())
+        plan = SelectPlan(plan, query.predicate)
 
         # Step 4: Project on the field names.
 
-        plan = ProjectPlan(plan, query_data.get_fields())
+        plan = ProjectPlan(plan, query.fields)
 
         return plan

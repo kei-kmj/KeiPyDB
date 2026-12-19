@@ -5,7 +5,7 @@ from typing import Optional, cast
 from db.constants import FieldType
 from db.index.vector_index import VectorIndex
 from db.materialize.temp_table import TempTable
-from db.parse.query_data import VectorOrderBy
+from db.parse.parsed_query import VectorOrderBy
 from db.plan.plan import Plan
 from db.query.constant import Constant
 from db.query.scan import Scan

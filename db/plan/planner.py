@@ -6,8 +6,8 @@ from db.parse.create_view import CreateView
 from db.parse.delete_data import DeleteData
 from db.parse.insert_data import InsertData
 from db.parse.modify_data import ModifyData
+from db.parse.parsed_query import OrderByField
 from db.parse.parser import Parser
-from db.parse.query_data import OrderByField
 from db.plan.plan import Plan
 from db.plan.query_planner import QueryPlanner
 from db.plan.update_planner import UpdatePlanner
@@ -23,18 +23,19 @@ class Planner:
     def create_query_plan(self, query: str, transaction: Transaction) -> Plan:
         """クエリを実行するための計画を作成する"""
         parser = Parser(query)
-        data = parser.query()
+        parsed_query = parser.query()
 
         self.verify_query()
-        plan = self.query_planner.create_plan(data, transaction)
+        query_planner = self.query_planner
+        plan = query_planner.create_plan(parsed_query, transaction)
 
-        order_by = data.get_order_by()
+        order_by = parsed_query.order_by
         sort_fields = [f for f in order_by if isinstance(f, OrderByField)]
 
         if sort_fields:
             plan = SortPlan(transaction, plan, sort_fields)
 
-        limit = data.get_limit()
+        limit = parsed_query.limit
         if limit is not None:
             plan = LimitPlan(plan, limit)
 

@@ -5,8 +5,8 @@ from db.parse.create_view import CreateView
 from db.parse.delete_data import DeleteData
 from db.parse.insert_data import InsertData
 from db.parse.modify_data import ModifyData
+from db.parse.parsed_query import OrderByField, ParsedQuery, VectorOrderBy
 from db.parse.parser import Parser
-from db.parse.query_data import OrderByField, QueryData, VectorOrderBy
 from db.query.constant import Constant
 from db.query.expression import Expression
 from db.query.predicate import Predicate
@@ -20,7 +20,7 @@ def test_parser_select_fields_and_table():
 
     query_data = parser.query()
 
-    assert isinstance(query_data, QueryData)
+    assert isinstance(query_data, ParsedQuery)
     assert query_data.get_fields() == ["id", "name"]
     assert "users" in query_data.get_tables()
     assert query_data.get_predicate() is not None
@@ -33,7 +33,7 @@ def test_parser_select_with_where():
 
     query_data = parser.query()
 
-    assert isinstance(query_data, QueryData)
+    assert isinstance(query_data, ParsedQuery)
     assert query_data.get_fields() == ["id", "name"]
     assert "users" in query_data.get_tables()
 
@@ -48,7 +48,7 @@ def test_parser_select_with_order_by():
 
     query_data = parser.query()
 
-    assert isinstance(query_data, QueryData)
+    assert isinstance(query_data, ParsedQuery)
     assert query_data.get_order_by() == [OrderByField(field_name="name", ascending=True)]
 
 
@@ -59,7 +59,7 @@ def test_parser_select_with_order_by_desc():
 
     query_data = parser.query()
 
-    assert isinstance(query_data, QueryData)
+    assert isinstance(query_data, ParsedQuery)
     assert query_data.get_order_by() == [OrderByField(field_name="name", ascending=False)]
 
 
@@ -70,7 +70,7 @@ def test_parser_select_with_multiple_where_conditions():
 
     query_data = parser.query()
 
-    assert isinstance(query_data, QueryData)
+    assert isinstance(query_data, ParsedQuery)
     assert query_data.get_fields() == ["name"]
     assert "users" in query_data.get_tables()
 
@@ -373,7 +373,7 @@ def test_query_with_vector_order_by():
 
     query_data = parser.query()
 
-    assert isinstance(query_data, QueryData)
+    assert isinstance(query_data, ParsedQuery)
     order_by = query_data.get_order_by()
     assert len(order_by) == 1
     assert isinstance(order_by[0], VectorOrderBy)

@@ -30,9 +30,7 @@ class IndexUpdatePlanner(UpdatePlanner, ABC):
         record_id = update_scan.get_rid()
 
         indexes = self.metadata_manager.get_index_info(table_name, tx)
-        val_iterator = iter(data.values)
-        for field_name in data.fields:
-            val = next(val_iterator)
+        for field_name, val in zip(data.fields, data.values):
             update_scan.set_value(field_name, val)
 
             if field_name in indexes:

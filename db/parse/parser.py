@@ -6,7 +6,7 @@ from db.parse.delete_data import DeleteData
 from db.parse.insert_data import InsertData
 from db.parse.lexer import Lexer
 from db.parse.modify_data import ModifyData
-from db.parse.query_data import OrderByField, QueryData, VectorOrderBy
+from db.parse.parsed_query import OrderByField, ParsedQuery, VectorOrderBy
 from db.query.constant import Constant
 from db.query.expression import Expression
 from db.query.predicate import Predicate
@@ -29,17 +29,17 @@ class Parser:
         if self.lexer.match_int_constant():
             int_value = self.lexer.eat_int_constant()
             if int_value is None:
-                raise SyntaxError(f"Expected int, but not found {self.lexer.current_token}")
+                raise BadSyntaxException(f"Expected int, but not found {self.lexer.current_token}")
             return Constant(int_value)
 
         elif self.lexer.match_string_constant():
             str_value = self.lexer.eat_string_constant()
             if str_value is None:
-                raise SyntaxError(f"Expected string, but not found {self.lexer.current_token}")
+                raise BadSyntaxException(f"Expected string, but not found {self.lexer.current_token}")
             return Constant(str_value)
 
         else:
-            raise SyntaxError(f"Expected constant, but not found {self.lexer.current_token}")
+            raise BadSyntaxException(f"Expected constant, but not found {self.lexer.current_token}")
 
     def expression(self) -> Expression:
         if self.lexer.match_id():
@@ -61,11 +61,11 @@ class Parser:
 
         return predicate
 
-    def query(self) -> QueryData:
+    def query(self) -> ParsedQuery:
         self.lexer.eat_keyword("select")
-        field_list = self.select_list()
+        field_list = self.parse_fields()
         self.lexer.eat_keyword("from")
-        tables = self.table_list()
+        tables = self.parse_tables()
 
         predicate = Predicate()
         if self.lexer.match_keyword("where"):
@@ -83,16 +83,16 @@ class Parser:
             self.lexer.eat_keyword("limit")
             limit = self.lexer.eat_int_constant()
 
-        return QueryData(field_list, tables, predicate, order_by, limit)
+        return ParsedQuery(field_list, tables, predicate, order_by, limit)
 
-    def select_list(self) -> list[str]:
+    def parse_fields(self) -> list[str]:
         field_list = [self.field()]
         while self.lexer.match_delimiter(","):
             self.lexer.eat_delimiter(",")
             field_list.append(self.field())
         return field_list
 
-    def table_list(self) -> list[str]:
+    def parse_tables(self) -> list[str]:
         table_name = self.lexer.eat_id()
 
         tables: list[str] = [table_name]
@@ -117,7 +117,7 @@ class Parser:
             query_vector_str = self.lexer.eat_string_constant()
 
             if query_vector_str is None:
-                raise SyntaxError(f"Expected vector literal, but not found {self.lexer.current_token}")
+                raise BadSyntaxException(f"Expected vector literal, but not found {self.lexer.current_token}")
 
             query_vector = parse_vector_literal(query_vector_str)
             return VectorOrderBy(field_name, query_vector)
@@ -205,7 +205,9 @@ class Parser:
             predicate = self.predicate()
 
         if not table_name or not field_name or not value:
-            raise SyntaxError(f"Expected table_name, field_name and value, but not found {self.lexer.current_token}")
+            raise BadSyntaxException(
+                f"Expected table_name, field_name and value, but not found {self.lexer.current_token}"
+            )
 
         return ModifyData(table_name, field_name, value, predicate)
 
@@ -217,7 +219,7 @@ class Parser:
         self.lexer.eat_delimiter(")")
 
         if not table_name or not schema:
-            raise SyntaxError(f"Expected table_name and schema, but not found {self.lexer.current_token}")
+            raise BadSyntaxException(f"Expected table_name and schema, but not found {self.lexer.current_token}")
 
         return CreateTable(table_name, schema)
 
@@ -251,7 +253,7 @@ class Parser:
 
             schema.add_vector_field(field_name, dimension)
         else:
-            raise SyntaxError(f"Expected string_length, but not found {self.lexer.current_token}")
+            raise BadSyntaxException(f"Expected string_length, but not found {self.lexer.current_token}")
 
         return schema
 
@@ -263,7 +265,7 @@ class Parser:
         query = self.query()
 
         if not query or not view_name:
-            raise SyntaxError(f"Expected view_name and query, but not found {self.lexer.current_token}")
+            raise BadSyntaxException(f"Expected view_name and query, but not found {self.lexer.current_token}")
 
         return CreateView(view_name, query)
 
@@ -282,7 +284,7 @@ class Parser:
             index_type = self.lexer.eat_id()
 
         if not index_name or not table_name or not field_name:
-            raise SyntaxError(
+            raise BadSyntaxException(
                 f"Expected index_name, table_name and field_name, but not found {self.lexer.current_token}"
             )
         return CreateIndex(index_name, table_name, field_name, index_type)

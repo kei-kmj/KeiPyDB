@@ -4,7 +4,7 @@ from typing import Optional
 
 from db.metadata.metadata_manager import MetadataManager
 from db.opt.table_planner import TablePlanner
-from db.parse.query_data import QueryData
+from db.parse.parsed_query import ParsedQuery
 from db.plan.plan import Plan
 from db.plan.planner import Planner
 from db.plan.project_plan import ProjectPlan
@@ -17,10 +17,10 @@ class HeuristicQueryPlanner(QueryPlanner, ABC):
         self.metadata_manager = metadata_manager
         self.table_planners: deque[TablePlanner] = deque()
 
-    def create_plan(self, query_data: QueryData, transaction: Transaction) -> Plan:
+    def create_plan(self, query: ParsedQuery, transaction: Transaction) -> Plan:
 
-        for table_name in query_data.get_tables():
-            table_planner = TablePlanner(table_name, query_data.get_predicate(), transaction, self.metadata_manager)
+        for table_name in query.tables:
+            table_planner = TablePlanner(table_name, query.predicate, transaction, self.metadata_manager)
             self.table_planners.append(table_planner)
 
         current_plan = self._get_lowest_select_plan()
@@ -33,7 +33,7 @@ class HeuristicQueryPlanner(QueryPlanner, ABC):
             else:
                 current_plan = self._get_lowest_product_plan(current_plan)
 
-        return ProjectPlan(current_plan, query_data.get_fields())
+        return ProjectPlan(current_plan, query.fields)
 
     def _get_lowest_select_plan(self) -> Plan:
 

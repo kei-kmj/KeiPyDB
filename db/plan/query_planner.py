@@ -1,6 +1,6 @@
 from abc import ABC, abstractmethod
 
-from db.parse.query_data import QueryData
+from db.parse.parsed_query import ParsedQuery
 from db.plan.plan import Plan
 from db.transaction.transaction import Transaction
 
@@ -8,5 +8,5 @@ from db.transaction.transaction import Transaction
 class QueryPlanner(ABC):
 
     @abstractmethod
-    def create_plan(self, query_data: QueryData, transaction: Transaction) -> Plan:
+    def create_plan(self, query: ParsedQuery, transaction: Transaction) -> Plan:
         pass

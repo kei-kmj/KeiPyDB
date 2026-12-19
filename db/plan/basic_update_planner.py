@@ -75,14 +75,13 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
 
         scan.insert()
 
-        fields = data.get_fields()
-        values = iter(data.get_values())
+        fields = data.fields
+        values = data.values
         schema = plan.schema()
 
         indexes = self.metadata_manager.get_index_info(data.table_name, transaction)
 
-        for field_name in fields:
-            value = next(values)
+        for field_name, value in zip(fields, values):
             if schema.get_type(field_name) == FieldType.Vector:
                 vector = parse_vector_literal(str(value))
 

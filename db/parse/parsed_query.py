@@ -21,7 +21,7 @@ class VectorOrderBy(NamedTuple):
         return f"{self.field_name} <=> '{vector_str}'"
 
 
-class QueryData:
+class ParsedQuery:
     def __init__(
         self,
         fields: list[str],
@@ -36,27 +36,12 @@ class QueryData:
         self.order_by: list[OrderByField | VectorOrderBy] = list(order_by) if order_by is not None else []
         self.limit = limit
 
-    def get_fields(self) -> list[str]:
-        return self.fields
-
-    def get_tables(self) -> list[str]:
-        return self.tables
-
-    def get_predicate(self) -> Predicate:
-        return self.predicate
-
-    def get_order_by(self) -> list[OrderByField | VectorOrderBy]:
-        return self.order_by
-
-    def get_limit(self) -> Optional[int]:
-        return self.limit
-
     def __str__(self) -> str:
 
         fields_str = ", ".join(self.fields)
         tables_str = ", ".join(self.tables)
         predicate_str = str(self.predicate)
-        order_by_str = ", ".join(str(f) for f in self.get_order_by())
+        order_by_str = ", ".join(str(f) for f in self.order_by)
         query_str = f"SELECT {fields_str} FROM {tables_str}"
 
         if predicate_str:

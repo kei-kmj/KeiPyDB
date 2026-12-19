@@ -25,9 +25,8 @@ def _tokenize(sql: str) -> list[str]:
 
 
 class Lexer:
-    def __init__(self, sql: str) -> None:
-        """SQL文を解析するための字句解析器"""
-        self.keywords = {
+    KEYWORDS = frozenset(
+        {
             "select",
             "from",
             "where",
@@ -76,7 +75,6 @@ class Lexer:
             "end",
             "in",
             "between",
-            "exists",
             "limit",
             "offset",
             "asc",
@@ -84,6 +82,10 @@ class Lexer:
             "vector",
             "using",
         }
+    )
+
+    def __init__(self, sql: str) -> None:
+        """SQL文を解析するための字句解析器"""
         self.sql = sql
         self.tokens = deque(_tokenize(sql))
         self.current_token_index = 0
@@ -120,12 +122,12 @@ class Lexer:
         if self.current_token is None:
             return False
 
-        return self.current_token.isidentifier() and self.current_token not in self.keywords
+        return self.current_token.isidentifier() and self.current_token not in self.KEYWORDS
 
     def eat_delimiter(self, delimiter: str) -> None:
         """指定されたデリミタを消費"""
         if not self.match_delimiter(delimiter):
-            raise SyntaxError(f"Expected {delimiter}, but not found {self.current_token}")
+            raise BadSyntaxException(f"Expected {delimiter}, but not found {self.current_token}")
 
         self.next_token()
 
@@ -159,17 +161,17 @@ class Lexer:
     def eat_keyword(self, keyword: str) -> None:
         """指定されたキーワードを消費"""
         if self.current_token is None:
-            raise SyntaxError("Expected keyword, but got end of input")
+            raise BadSyntaxException("Expected keyword, but got end of input")
 
         if self.current_token.lower() != keyword.lower():
-            raise SyntaxError(f"Expected {keyword}, but not found {self.current_token}")
+            raise BadSyntaxException(f"Expected {keyword}, but not found {self.current_token}")
 
         self.next_token()
 
     def eat_id(self) -> str:
         """識別子を消費"""
-        if not self.current_token:
-            raise SyntaxError(f"Expected identifier, but not found {self.current_token}")
+        if not self.match_id() or self.current_token is None:
+            raise BadSyntaxException(f"Expected identifier, but found {self.current_token}")
 
         value = self.current_token
         self.next_token()
@@ -190,10 +192,10 @@ class Lexer:
         """距離演算子を消費"""
 
         if not self.match_distance_operator():
-            raise SyntaxError(f"Expected distance operator '<=>', but not found {self.current_token}")
+            raise BadSyntaxException(f"Expected distance operator '<=>', but not found {self.current_token}")
 
         if self.current_token is None:
-            raise SyntaxError("Expected distance operator '<=>', but got end of input")
+            raise BadSyntaxException("Expected distance operator '<=>', but got end of input")
 
         value = self.current_token
         self.next_token()

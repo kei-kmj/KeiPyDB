@@ -3,7 +3,7 @@ from abc import ABC
 from db.materialize.aggregation_function import AggregationFunction
 from db.materialize.group_by_scan import GroupByScan
 from db.materialize.sort_plan import SortPlan
-from db.parse.query_data import OrderByField
+from db.parse.parsed_query import OrderByField
 from db.plan.plan import Plan
 from db.query.scan import Scan
 from db.record.schema import Schema

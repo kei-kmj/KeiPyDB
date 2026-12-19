@@ -3,7 +3,7 @@ from abc import ABC
 from db.materialize.merge_join_scan import MergeJoinScan
 from db.materialize.sort_plan import SortPlan
 from db.materialize.sort_scan import SortScan
-from db.parse.query_data import OrderByField
+from db.parse.parsed_query import OrderByField
 from db.plan.plan import Plan
 from db.query.scan import Scan
 from db.record.schema import Schema

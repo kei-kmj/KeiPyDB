@@ -1,8 +1,8 @@
-from db.parse.query_data import QueryData
+from db.parse.parsed_query import ParsedQuery
 
 
 class CreateView:
-    def __init__(self, view_name: str, query: QueryData) -> None:
+    def __init__(self, view_name: str, query: ParsedQuery) -> None:
         self.view_name = view_name
         self.query = query
 
