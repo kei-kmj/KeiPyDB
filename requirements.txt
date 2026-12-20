@@ -1,9 +1,9 @@
 # Testing & Linting
-pytest==9.0.3
+pytest==9.2.0
 mypy==1.14.0
 ruff==0.8.4
 isort==5.13.2
-black==26.3.1
+black==26.12.0
 
 #Embedding
 sentence-transformers==5.4.1
