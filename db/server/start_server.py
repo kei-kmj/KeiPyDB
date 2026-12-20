@@ -9,7 +9,6 @@ class StartServer:
 
     @staticmethod
     def main() -> None:
-        """データベースを初期化する"""
         dir_name = sys.argv[1] if len(sys.argv) > 1 else "data"
         KeiPyDB(dir_name)
 

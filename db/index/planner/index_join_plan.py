@@ -13,7 +13,6 @@ class IndexJoinPlan(Plan, ABC):
     def __init__(
         self, left_plan: Plan, right_plan: Plan, index_info: IndexDef, join_filed: str, transaction: Transaction
     ) -> None:
-        """インデックス結合計画を作成"""
         super().__init__()
         self.left_plan = left_plan
         self.right_plan = right_plan

@@ -4,7 +4,6 @@ type Vector = list[float]
 
 
 def cosine_distance(u: Vector, v: Vector) -> float:
-    """コサイン距離を計算する関数"""
     dot_product = math.sumprod(u, v)
     norm_u = math.hypot(*u)
     norm_v = math.hypot(*v)

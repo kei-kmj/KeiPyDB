@@ -14,7 +14,6 @@ from db.transaction.transaction import Transaction
 class IndexSelectPlan(Plan, ABC):
 
     def __init__(self, plan: Plan, index_info: IndexDef, val: Constant, transaction: Transaction) -> None:
-        """インデックス選択計画を作成"""
         super().__init__()
         self.plan = plan
         self.index_info = index_info

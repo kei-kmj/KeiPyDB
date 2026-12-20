@@ -19,7 +19,6 @@ class Expression:
             raise ValueError("Invalid argument: must be a Constant or a string")
 
     def evaluate(self, scan: Scan) -> Constant:
-        """現在のスキャンに基づいて式を評価する"""
         if self.constant is not None:
             return self.constant
         elif self.field_name is not None:
@@ -28,30 +27,25 @@ class Expression:
             raise ValueError("Expression must be either a constant or a field name.")
 
     def is_field_name(self) -> bool:
-        """式がフィールド名かどうかを返す"""
         return self.field_name is not None
 
     def as_constant(self) -> Constant:
-        """式を定数として返す"""
         if not self.constant:
             raise ValueError("Expression is not a constant.")
 
         return self.constant
 
     def as_field_name(self) -> str:
-        """式をフィールド名として返す"""
         if self.field_name is None:
             raise ValueError("Expression is not a field name.")
         return self.field_name
 
     def applies_to(self, schema: Schema) -> bool:
-        """式がスキーマに適用可能かどうかを返す"""
         if self.field_name is not None:
             return schema.has_field(self.field_name)
         return True
 
     def __str__(self) -> str:
-        """式を文字列で返す"""
         if self.field_name is not None:
             return self.field_name
         elif self.constant is not None:

@@ -27,7 +27,7 @@ class TablePlanner:
     def make_select_plan(self) -> Plan:
         plan = self._make_index_select()
         if plan is None:
-            return self.my_plan
+            plan = self.my_plan
         return self._add_select_predicate(plan)
 
     def make_join_plan(self, current: Plan) -> Optional[Plan]:

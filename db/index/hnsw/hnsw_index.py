@@ -118,7 +118,6 @@ class HNSWIndex(VectorIndex):
         new_node = HNSWNode(vector, record_id)
         top_level = self._random_level()
 
-        # 各レイヤーの最初のノードを作成する
         if self.entry_point is None:
             self._insert_first_node_to_all_layers(new_node, top_level)
             return
@@ -176,13 +175,6 @@ class HNSWIndex(VectorIndex):
         self.nodes.append(new_node)
 
     def search(self, query: Vector, k: int) -> list[RecordID]:
-        """
-        エントリポイントがなければ空リストを返す
-        上位レイヤーをgreedy_descendで降下
-        レイヤー0でef=max(k, ef_search)で探索
-        RecordIDのリストを返す
-        """
-
         if self.entry_point is None:
             return []
 
@@ -216,7 +208,6 @@ class HNSWIndex(VectorIndex):
         keepPrunedConnections=True 相当: 枠が余ったら弾いた候補を距離順で補充し、
         できる限り connections_count 本を確保する。extendCandidates は未実装。
         """
-        # 基準点に近い順に処理する
         sorted_candidates = sorted(candidates, key=lambda x: x[0])
 
         selected: Neighbors = []

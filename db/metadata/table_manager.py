@@ -28,7 +28,6 @@ class TableManager:
             transaction.commit()
 
     def create_table(self, table_name: str, schema: Schema, transaction: Transaction) -> None:
-        """新しいテーブルを作成"""
         layout = Layout(schema)
         table_catalog = TableScan(transaction, "table_catalog", self.table_catalog_layout)
         table_catalog.insert()
@@ -49,10 +48,8 @@ class TableManager:
         field_catalog.close()
 
     def get_layout(self, table_name: str, transaction: Transaction) -> Layout:
-        """指定されたテーブルのレイアウトをカタログから取得"""
         size = -1
 
-        # テーブルカタログからスロットサイズを取得
         table_catalog = TableScan(transaction, "table_catalog", self.table_catalog_layout)
         while table_catalog.next():
             if table_catalog.get_string("table_name") == table_name:
@@ -60,7 +57,6 @@ class TableManager:
                 break
         table_catalog.close()
 
-        # field_catalogからフィールド情報を取得
         schema = Schema()
         offsets: dict[str, int] = {}
         field_catalog = TableScan(transaction, "field_catalog", self.field_catalog_layout)

@@ -5,10 +5,12 @@ from typing import Optional
 from db.metadata.metadata_manager import MetadataManager
 from db.opt.table_planner import TablePlanner
 from db.parse.parsed_query import ParsedQuery
+from db.plan.basic_query_planner import BasicQueryPlanner
 from db.plan.plan import Plan
 from db.plan.planner import Planner
 from db.plan.project_plan import ProjectPlan
 from db.plan.query_planner import QueryPlanner
+from db.plan.vector_sort import add_vector_sort
 from db.transaction.transaction import Transaction
 
 
@@ -18,6 +20,11 @@ class HeuristicQueryPlanner(QueryPlanner, ABC):
         self.table_planners: deque[TablePlanner] = deque()
 
     def create_plan(self, query: ParsedQuery, transaction: Transaction) -> Plan:
+
+        # ビューの展開に対応していないため
+        for table_name in query.tables:
+            if self.metadata_manager.get_view_definition(table_name, transaction):
+                return BasicQueryPlanner(self.metadata_manager).create_plan(query, transaction)
 
         for table_name in query.tables:
             table_planner = TablePlanner(table_name, query.predicate, transaction, self.metadata_manager)
@@ -32,6 +39,8 @@ class HeuristicQueryPlanner(QueryPlanner, ABC):
                 current_plan = best_join_plan
             else:
                 current_plan = self._get_lowest_product_plan(current_plan)
+
+        current_plan = add_vector_sort(current_plan, query, self.metadata_manager, transaction)
 
         return ProjectPlan(current_plan, query.fields)
 

@@ -34,7 +34,6 @@ class IndexManager:
         index_type: str,
         transaction: Transaction,
     ) -> None:
-        """インデックスを作成"""
         table_scan = TableScan(transaction, "index_catalog", self.layout)
         table_scan.insert()
         table_scan.set_string("index_name", index_name)
@@ -43,13 +42,11 @@ class IndexManager:
         table_scan.set_string("index_type", index_type)
         table_scan.close()
 
-        # 2. 実際のインデックス構造を作成
         table_layout = self.table_manager.get_layout(table_name, transaction)
         stat_info = self.stat_manager.get_stat_info(table_name, transaction)
         index_info = IndexDef(index_name, field_name, table_layout.schema, stat_info, index_type)
         hash_index = index_info.open(transaction)
 
-        # 3. 既存のデータでインデックスを埋める
         data_scan = TableScan(transaction, table_name, table_layout)
         while data_scan.next():
             dataval = data_scan.get_value(field_name)

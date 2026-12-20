@@ -27,7 +27,6 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         self.metadata_manager = metadata_manager
 
     def execute_delete(self, data: DeleteData, transaction: Transaction) -> int:
-        """条件に合うレコードを削除する"""
 
         plan: Plan = TablePlan(transaction, data.table_name, self.metadata_manager)
         plan = SelectPlan(plan, data.predicate)
@@ -46,7 +45,6 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         return count
 
     def execute_modify(self, data: ModifyData, transaction: Transaction) -> int:
-        """条件に合うレコードを更新する"""
         plan: Plan = TablePlan(transaction, data.table_name, self.metadata_manager)
         plan = SelectPlan(plan, data.predicate)
 
@@ -66,7 +64,6 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         return count
 
     def execute_insert(self, data: InsertData, transaction: Transaction) -> int:
-        """データを挿入する"""
         plan = TablePlan(transaction, data.table_name, self.metadata_manager)
         scan: Scan = plan.open()
 
@@ -102,17 +99,14 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         return self.AFFECTED
 
     def execute_create_table(self, data: CreateTable, transaction: Transaction) -> int:
-        """テーブルを作成する"""
         self.metadata_manager.create_table(data.table_name, data.get_schema(), transaction)
         return 0
 
     def execute_create_view(self, data: CreateView, transaction: Transaction) -> int:
-        """ビューを作成する"""
         self.metadata_manager.create_view(data.view_name, data.view_definition(), transaction)
         return 0
 
     def execute_create_index(self, data: CreateIndex, transaction: Transaction) -> int:
-        """インデックスを作成する"""
         self.metadata_manager.create_index(
             data.index_name, data.table_name, data.field_name, data.index_type, transaction
         )

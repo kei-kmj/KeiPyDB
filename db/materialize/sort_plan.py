@@ -37,7 +37,6 @@ class SortPlan(Plan, ABC):
         return SortScan(runs, self.comparator)
 
     def _split_into_runs(self, source_scan: Scan) -> list[TempTable]:
-        # すべてのレコードをメモリに読み込み、ソートしてから一時テーブルに書き出す
         # 現状未使用だが、将来的にメモリ制限を考慮して分割してソートするための基盤
         schema = self.source_plan.schema()
         records = []

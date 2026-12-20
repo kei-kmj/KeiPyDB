@@ -12,15 +12,12 @@ class Predicate:
         self.terms = terms if terms else []
 
     def add_term(self, term: Term) -> None:
-        """単一のTermを追加"""
         self.terms.append(term)
 
     def conjoin_with_term(self, term: Term) -> None:
-        """単一のTermを述語に追加"""
         self.terms.append(term)
 
     def conjoin_with_predicate(self, other: "Predicate") -> None:
-        """他の述語との論理積を取る"""
         self.terms.extend(other.terms)
 
     # 既存のconjoin_withは下位互換性のために保持
@@ -29,23 +26,19 @@ class Predicate:
         self.conjoin_with_predicate(other)
 
     def is_satisfied(self, scan: Scan) -> bool:
-        """指定されたスキャンに述語が適用されるかどうかを返す"""
         return all(term.is_satisfied(scan) for term in self.terms)
 
     def reduction_factor(self, plan: Plan) -> int:
-        """クエリの出力レコード数を削減する程度を計算する"""
         factor = 1
         for term in self.terms:
             factor *= term.reduction_factor(plan)
         return factor
 
     def select_sub_predicate(self, schema: Schema) -> Optional["Predicate"]:
-        """指定されたスキーマに適用される部分熟語を返す"""
         applicable_terms = [term for term in self.terms if term.applies_to(schema)]
         return Predicate(applicable_terms) if applicable_terms else None
 
     def join_sub_predicate(self, schema1: Schema, schema2: Schema) -> Optional["Predicate"]:
-        """指定されたスキーマに適用される部分熟語を返す"""
         joined_schema = Schema()
         joined_schema.add_all(schema1)
         joined_schema.add_all(schema2)
@@ -58,7 +51,6 @@ class Predicate:
         return Predicate(application_terms) if application_terms else None
 
     def equates_with_constant(self, field_name: str) -> Optional[Constant]:
-        """指定されたフィールド名が定数と等しい場合、フィールド名を返す"""
         for term in self.terms:
             constant = term.equates_with_constant(field_name)
             if constant is not None:
@@ -73,5 +65,4 @@ class Predicate:
         return None
 
     def __str__(self) -> str:
-        """述語を文字列で返す"""
         return " and ".join(str(term) for term in self.terms)

@@ -25,33 +25,28 @@ class IndexDef:
         self._vector_index: Optional[VectorIndex] = None
 
     def open(self, transaction: Transaction) -> Index:
-        """インデックスを開く"""
         if self.index_type == "btree":
             return BtreeIndex(transaction, self.index_name, self.index_layout)
         return HashIndex(transaction, self.index_name, self.index_layout)
 
     def open_vector(self) -> VectorIndex:
-        """ベクトルインデックスを開く"""
         if self._vector_index is None:
             self._vector_index = HNSWIndex()
 
         return self._vector_index
 
     def blocks_accessed(self, transaction: Transaction) -> int:
-        """アクセスしたブロック数を返す"""
         record_per_block = transaction.block_size() // self.index_layout.slot_size
         num_blocks = self.stat_info.records_output() // record_per_block
         return HashIndex.search_cost(num_blocks, record_per_block)
 
     def records_output(self) -> int:
-        """出力されたレコード数を返す"""
         return self.stat_info.records_output() // self.stat_info.distinct_values()
 
     def distinct_values(self) -> int:
         return self.stat_info.distinct_values()
 
     def _create_index_layout(self) -> Layout:
-        """インデックスのレイアウトを作成"""
         schema = Schema()
         schema.add_int_field("block")
         schema.add_int_field("id")

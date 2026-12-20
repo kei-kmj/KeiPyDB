@@ -21,7 +21,7 @@ class SelectPlan(Plan, ABC):
         return self.plan.blocks_accessed()
 
     def records_output(self) -> int:
-        return self.plan.records_output()
+        return self.plan.records_output() // self.predicate.reduction_factor(self.plan)
 
     def distinct_values(self, field_name: str) -> int:
 

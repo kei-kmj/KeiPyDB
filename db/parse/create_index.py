@@ -6,15 +6,12 @@ class CreateIndex:
         self.index_type = index_type
 
     def get_index_name(self) -> str:
-        """インデックス名を返す"""
         return self.index_name
 
     def get_table_name(self) -> str:
-        """テーブル名を返す"""
         return self.table_name
 
     def get_field_name(self) -> str:
-        """フィールド名を返す"""
         return self.field_name
 
     def get_index_type(self) -> str:

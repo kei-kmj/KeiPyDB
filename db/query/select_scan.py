@@ -57,28 +57,23 @@ class SelectScan(UpdateScan, ABC):
             self.scan.set_vector(field_name, value)
 
     def set_value(self, field_name: str, value: Constant) -> None:
-        """値を設定"""
         if isinstance(self.scan, UpdateScan):
             self.scan.set_value(field_name, value)
 
     def delete(self) -> None:
-        """削除"""
         if isinstance(self.scan, UpdateScan):
             self.scan.delete()
 
     def insert(self) -> None:
-        """挿入"""
         if isinstance(self.scan, UpdateScan):
             self.scan.insert()
 
     def get_rid(self) -> RecordID:
-        """RIDを取得"""
         if isinstance(self.scan, UpdateScan):
             return self.scan.get_rid()
 
         raise TypeError("Underlying scan is not an UpdateScan")
 
     def move_to_rid(self, record_id: RecordID) -> None:
-        """特定のRIDに移動"""
         if isinstance(self.scan, UpdateScan):
             self.scan.move_to_rid(record_id)

@@ -21,7 +21,6 @@ class Planner:
         self.update_planner = update_planner
 
     def create_query_plan(self, query: str, transaction: Transaction) -> Plan:
-        """クエリを実行するための計画を作成する"""
         parser = Parser(query)
         parsed_query = parser.query()
 
@@ -42,7 +41,6 @@ class Planner:
         return plan
 
     def execute_update(self, command: str, transaction: Transaction) -> int:
-        """更新コマンドを実行する"""
         parser = Parser(command)
         data = parser.update_command()
         self.verify_update()

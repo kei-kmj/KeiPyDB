@@ -16,7 +16,6 @@ class ViewManager:
             self.table_manager.create_table("view_catalog", schema, transaction)
 
     def create_view(self, view_name: str, view_def: str, transaction: Transaction) -> None:
-        """ビューを作成"""
         layout = self.table_manager.get_layout("view_catalog", transaction)
         table_scan = TableScan(transaction, "view_catalog", layout)
         table_scan.insert()
@@ -25,7 +24,6 @@ class ViewManager:
         table_scan.close()
 
     def get_view_def(self, view_name: str, transaction: Transaction) -> str | None:
-        """指定されたビューの定義を取得"""
         result = None
         layout = self.table_manager.get_layout("view_catalog", transaction)
         table_scan = TableScan(transaction, "view_catalog", layout)

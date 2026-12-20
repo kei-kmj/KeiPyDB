@@ -15,16 +15,12 @@ class StatManager:
         # get_stat_info はロックを持ったまま refresh_statistics を呼ぶ（同じロックを再取得する）。
         # 非再帰の Lock だと 101 回目の呼び出しで自分自身とデッドロックするため RLock を使う
         self.lock = RLock()
-        # Don't refresh on init - let it be lazy loaded
-        # self.refresh_statistics(transaction)
 
     def get_stat_info(self, table_name: str, transaction: Transaction) -> StatInfo:
-        """指定されたテーブルの統計情報を取得"""
-
         layout = self.table_manager.get_layout(table_name, transaction)
 
         if layout is None:
-            return StatInfo(0, 0)  # テーブルが存在しない場合は空の統計情報を返す
+            return StatInfo(0, 0)
 
         with self.lock:
             self.num_calls += 1
@@ -35,7 +31,6 @@ class StatManager:
             return self.table_stats[table_name]
 
     def refresh_statistics(self, transaction: Transaction) -> None:
-        """テーブルの統計情報を更新"""
         with self.lock:
             self.table_stats = {}
             self.num_calls = 0

@@ -54,7 +54,6 @@ class Constant:
             return hash(self.str_value)
 
     def __str__(self) -> str:
-        """定数の値を文字列として返す"""
         if self.int_value is not None:
             return str(self.int_value)
         if self.str_value is None:
@@ -63,5 +62,4 @@ class Constant:
         return self.str_value
 
     def __repr__(self) -> str:
-        """デバッグ用の詳細な文字列表現を返す"""
         return f"Constant(value={self.int_value if self.int_value is not None else repr(self.str_value)})"

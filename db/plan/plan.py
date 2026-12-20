@@ -11,7 +11,6 @@ class Plan(ABC):
 
     @abstractmethod
     def open(self) -> Scan:
-        """計画の初期化"""
         pass
 
     @abstractmethod
@@ -24,10 +23,8 @@ class Plan(ABC):
 
     @abstractmethod
     def distinct_values(self, field_name: str) -> int:
-        """フィールドの値の種類数を返す"""
         pass
 
     @abstractmethod
     def schema(self) -> Schema:
-        """計画のスキーマを返す"""
         pass
