@@ -90,7 +90,7 @@ class KeiPyClient:
                             else:
                                 str_value: str = scan.get_string(field)
                                 field_values.append(f"{field} = {str_value}")
-                        except (RuntimeError, ValueError, KeyError):
+                        except RuntimeError, ValueError, KeyError:
                             field_values.append(f"{field} = {NULL_VALUE}")
 
                     print(", ".join(field_values))

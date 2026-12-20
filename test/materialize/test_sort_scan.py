@@ -223,9 +223,7 @@ def _insert_line_vectors(planner, tx, count):
     """[x, 1-x, 0] を count 件挿入する。x が最大(=末尾 n{count-1})のものが '[1,0,0]' に最も近い。"""
     for i in range(count):
         x = i / count
-        planner.execute_update(
-            f"INSERT INTO items (name, embedding) VALUES ('n{i:02d}', '[{x}, {1 - x}, 0.0]')", tx
-        )
+        planner.execute_update(f"INSERT INTO items (name, embedding) VALUES ('n{i:02d}', '[{x}, {1 - x}, 0.0]')", tx)
 
 
 def test_vector_sort_index_no_limit_returns_all_rows(test_db):
@@ -262,9 +260,7 @@ def test_vector_sort_index_limit_over_default_k(test_db):
     planner.execute_update("CREATE INDEX idx_embedding ON items (embedding) USING hnsw", tx)
     _insert_line_vectors(planner, tx, 15)
 
-    plan = planner.create_query_plan(
-        "SELECT name FROM items ORDER BY embedding <=> '[1.0, 0.0, 0.0]' LIMIT 13", tx
-    )
+    plan = planner.create_query_plan("SELECT name FROM items ORDER BY embedding <=> '[1.0, 0.0, 0.0]' LIMIT 13", tx)
     scan = plan.open()
     results = []
     while scan.next():

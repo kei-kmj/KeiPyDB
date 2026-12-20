@@ -11,9 +11,9 @@ DEFAULT_MODEL = "all-MiniLM-L6-v2"
 
 class VectorSearchClient:
     def __init__(
-            self,
-            db_dir: str = DEFAULT_DB_DIR,
-            model_name: str = DEFAULT_MODEL,
+        self,
+        db_dir: str = DEFAULT_DB_DIR,
+        model_name: str = DEFAULT_MODEL,
     ) -> None:
         self.db: KeiPyDB = KeiPyDB(db_dir)
         self.embedder = SentenceTransformerEmbedder(model_name)
@@ -30,7 +30,6 @@ class VectorSearchClient:
 
         except Exception:  # テーブルがすでに存在する場合は無視
             pass
-
 
     def add(self, text: str) -> None:
         vector = self.embedder.encode(text)
@@ -53,7 +52,6 @@ class VectorSearchClient:
             rank += 1
 
         scan.close()
-
 
     def run(self) -> None:
         dim = self.embedder.dimension()
@@ -88,7 +86,6 @@ class VectorSearchClient:
                 print("\nGoodbye!")
                 break
 
-
     def _parse_search(self, text: str) -> None:
         parts = text.rsplit(" limit ", 1)
         if len(parts) == 2:
@@ -103,7 +100,7 @@ class VectorSearchClient:
 
 
 def main() -> None:
-    db_dir  = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_DB_DIR
+    db_dir = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_DB_DIR
     client = VectorSearchClient(db_dir)
     client.run()
 

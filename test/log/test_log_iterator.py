@@ -94,7 +94,7 @@ def test_log_iterator_with_real_log_data():
                 record = next(iterator)
                 retrieved_records.append(record)
                 count += 1
-        except (StopIteration, ValueError):
+        except StopIteration, ValueError:
             pass
 
         # 少なくとも何かレコードが取得できたことを確認

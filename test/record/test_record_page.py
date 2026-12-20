@@ -516,7 +516,7 @@ def test_record_page_error_conditions(setup_managers):
     try:
         page.get_int(0, "nonexistent_field")
         # 例外が発生しない場合もあるが、この場合は実装に依存
-    except (ValueError, KeyError):
+    except ValueError, KeyError:
         pass  # 期待される例外
 
     transaction.commit()
