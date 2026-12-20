@@ -20,7 +20,8 @@ class SentenceTransformerEmbedder(Embedder):
         self.model = SentenceTransformer(model_name)
 
     def encode(self, text: str) -> Vector:
-        return self.model.encode(text).tolist()
+        vector: Vector = self.model.encode(text).tolist()
+        return vector
 
     def dimension(self) -> int:
         dim: int = self.model.get_embedding_dimension()

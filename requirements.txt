@@ -1,6 +1,6 @@
 # Testing & Linting
 pytest==9.2.0
-mypy==1.14.0
+mypy==2.5.0
 ruff==0.17.8
 isort==9.0.2
 black==26.12.0

@@ -55,7 +55,7 @@ class VectorSearchClient:
         scan.close()
 
 
-    def run(self):
+    def run(self) -> None:
         dim = self.embedder.dimension()
         print(f"\nVector Search Client (model: {DEFAULT_MODEL}, dim: {dim})")
         print("Commands: add <text>, search <query>, search <query> limit <n>, exit\n")

@@ -32,4 +32,4 @@ class CheckpointRecord:
         rec = bytearray(LogRecordFields.One_Field * ByteSize.Int)
         page = Page(rec)
         page.set_int(0, CheckpointRecord.CHECKPOINT)
-        return log_manager.append(rec)
+        return log_manager.append(page.get_contents())
