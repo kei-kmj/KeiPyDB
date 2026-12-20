@@ -25,7 +25,8 @@ class VectorSearchClient:
     def _ensure_table(self) -> None:
         try:
             dim = self.embedder.dimension()
-            self.planner.execute_update(f"CREATE TABLE {self.table} (content varchar(255), embedding vector({dim}))", self.tx)
+            sql = f"CREATE TABLE {self.table} (content varchar(255), embedding vector({dim}))"
+            self.planner.execute_update(sql, self.tx)
 
         except Exception:  # テーブルがすでに存在する場合は無視
             pass
@@ -33,13 +34,15 @@ class VectorSearchClient:
 
     def add(self, text: str) -> None:
         vector = self.embedder.encode(text)
-        self.planner.execute_update(f"INSERT INTO {self.table} (content, embedding) VALUES ('{text}', '{vector}')", self.tx)
+        sql = f"INSERT INTO {self.table} (content, embedding) VALUES ('{text}', '{vector}')"
+        self.planner.execute_update(sql, self.tx)
 
         print("Inserted.")
 
     def search(self, query: str, limit: int = DEFAULT_LIMIT) -> None:
         query_vector = self.embedder.encode(query)
-        plan = self.planner.create_query_plan(f"SELECT content FROM {self.table} ORDER BY embedding <=> '{query_vector}' LIMIT {limit}", self.tx)
+        sql = f"SELECT content FROM {self.table} ORDER BY embedding <=> '{query_vector}' LIMIT {limit}"
+        plan = self.planner.create_query_plan(sql, self.tx)
         scan = plan.open()
 
         print(f"Query: {query}")
