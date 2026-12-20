@@ -127,6 +127,5 @@ class BasicUpdatePlanner(UpdatePlanner, ABC):
         if index_def.index_type != "hnsw":
             return
 
-        print("Updating vector index for field:", field_name)
         vector_index = self.metadata_manager.index_manager.open_vector_index(index_def.index_name)
         vector_index.insert(vector, record_id)
